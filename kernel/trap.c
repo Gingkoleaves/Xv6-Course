@@ -67,7 +67,22 @@ usertrap(void)
     syscall();
   } else if((which_dev = devintr()) != 0){
     // ok
-  } else {
+  } else if(r_scause() == 13 || r_scause() == 15){
+    // page fault from user mode
+    uint64 va = r_stval();
+    uint64 scause = r_scause();
+
+    if(va >= MAXVA){
+      panic("mmap: out of mem\n");
+    }
+
+    if(handle_page_fault(p, va, scause) < 0){
+      printf("usertrap(): page fault scause=%p va=%p pid=%d\n", scause, va, p->pid);
+      printf("            sepc=%p\n", r_sepc());
+      p->killed = 1;
+    }
+  }
+  else {
     printf("usertrap(): unexpected scause %p pid=%d\n", r_scause(), p->pid);
     printf("            sepc=%p stval=%p\n", r_sepc(), r_stval());
     p->killed = 1;

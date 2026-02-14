@@ -82,6 +82,16 @@ struct trapframe {
 
 enum procstate { UNUSED, USED, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
 
+struct VMA {
+  uint64 va; // start of region
+  uint64 sz; // size of region (bytes)
+  int prot;  // protection flags
+  int flags; // mapping flags
+  struct file *f; // file mapped, or null if anonymous
+  uint64 off; // offset in file, or 0 if anonymous
+  uint refcount; // reference count for file mapping
+};
+
 // Per-process state
 struct proc {
   struct spinlock lock;
@@ -105,4 +115,5 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+  struct VMA VMAs[VMA_SIZE];
 };

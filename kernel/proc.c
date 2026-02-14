@@ -3,6 +3,9 @@
 #include "memlayout.h"
 #include "riscv.h"
 #include "spinlock.h"
+#include "sleeplock.h"
+#include "fs.h"
+#include "file.h"
 #include "proc.h"
 #include "defs.h"
 
@@ -134,6 +137,9 @@ found:
     release(&p->lock);
     return 0;
   }
+
+  for(int i=0;i<VMA_SIZE;i++)
+    p->VMAs[i].refcount = 0;
 
   // Set up new context to start executing at forkret,
   // which returns to user space.
@@ -302,8 +308,17 @@ fork(void)
   np->cwd = idup(p->cwd);
 
   safestrcpy(np->name, p->name, sizeof(p->name));
-
   pid = np->pid;
+
+  // copy VMAs
+  for(i = 0; i < VMA_SIZE; i++){
+    if(p->VMAs[i].refcount > 0){
+      np->VMAs[i] = p->VMAs[i];
+      filedup(np->VMAs[i].f);
+    } else {
+      np->VMAs[i].refcount = 0;
+    }
+  }
 
   release(&np->lock);
 
@@ -357,6 +372,13 @@ exit(int status)
   iput(p->cwd);
   end_op();
   p->cwd = 0;
+
+  // unmap any vma
+  for(int i = 0; i < VMA_SIZE; i++){
+    if(p->VMAs[i].refcount > 0){
+      munmap(p->VMAs[i].va, p->VMAs[i].sz);
+    }
+  }
 
   acquire(&wait_lock);
 

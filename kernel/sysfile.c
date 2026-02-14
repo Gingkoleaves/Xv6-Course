@@ -484,3 +484,34 @@ sys_pipe(void)
   }
   return 0;
 }
+
+uint64
+sys_mmap(void)
+{
+  uint64 addr, vaddr;
+  int length, prot, flags, fd, off;
+
+  if(argaddr(0, &addr) < 0 || argint(1, &length) < 0 || argint(2, &prot) < 0 ||
+     argint(3, &flags) < 0 || argfd(4, &fd, 0) < 0 || argint(5, &off) < 0)
+    return -1;
+
+  if((vaddr = mmap(addr, length, prot, flags, fd, off)) == 0)
+    return -1;
+
+  return vaddr;
+}
+
+uint64
+sys_munmap(void)
+{
+  uint64 addr;
+  int length;
+
+  if(argaddr(0, &addr) < 0 || argint(1, &length) < 0)
+    return -1;
+
+  if(munmap(addr, length) < 0)
+    return -1;
+
+  return 0;
+}
